@@ -49,11 +49,9 @@ Note: LLM APIs (Gemini) are used only for reasoning, decision-routing, and text 
 
 👥 Team
 Komal Rauthan — Team Lead
-[Member 2]
-[Member 3]
 📅 Project Status
 
-🚧 In Development — Major Project (Semester 7 & 8)
+🚧 In Development — Major Project 
 
 📂 Repository Structure
 ABHAYA/
