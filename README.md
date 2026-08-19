@@ -56,8 +56,6 @@ ABHAYA is a 3-layer agentic AI system — not a simple alarm app, but an autonom
 
 > Note: LLM APIs (Gemini) are used only for reasoning, decision-routing, and text generation (legal drafts, escalation logic) — never for prediction/classification. Risk scoring and severity classification are handled by independently trained ML models.
 
-## 👥 Team
-- Komal Rauthan — Team Lead
 
 ## 📅 Project Status
 🚧 In Development — Major Project
