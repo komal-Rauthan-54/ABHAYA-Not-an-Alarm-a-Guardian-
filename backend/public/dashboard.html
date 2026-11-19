@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ABHAYA Responder Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root { --bg:#0F172A; --card:#1E293B; --line:#334155; --text:#E2E8F0; --muted:#94A3B8; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--text); }
+    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+             padding:16px 24px; border-bottom:1px solid var(--line); }
+    h1 { margin:0; font-size:20px; letter-spacing:1px; }
+    h1 span { color:#EF4444; }
+    .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+    .badge { padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
+    .ok { background:#14532D; color:#86EFAC; }
+    .bad { background:#7F1D1D; color:#FCA5A5; }
+    .wait { background:#334155; color:#CBD5E1; }
+    main { padding:16px 24px 32px; display:grid; gap:16px; }
+    #map { height:360px; border-radius:12px; border:1px solid var(--line); }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th { color:var(--muted); font-weight:600; }
+    .sev { padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; color:#0F172A; }
+    a { color:#7DD3FC; }
+    .mono { font-family: ui-monospace, Consolas, monospace; color:var(--muted); }
+    #empty { color:var(--muted); padding:12px; display:none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1><span>ABHAYA</span> Responder Dashboard</h1>
+      <div class="sub">Live incidents · hash-chained evidence ledger · refreshes every 5s</div>
+    </div>
+    <div id="status" class="badge wait">Checking ledger...</div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+    <div class="card">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Time</th><th>User</th><th>Location</th><th>Severity</th><th>Hash</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div id="empty">Abhi koi incident nahi hai. Phone se SOS dabao ya Postman se bhejo.</div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const SEV_COLOR = { HIGH: '#EF4444', MEDIUM: '#F59E0B', LOW: '#22C55E' };
+    const sevColor = (s) => SEV_COLOR[String(s).toUpperCase()] || '#94A3B8';
+
+    const map = L.map('map').setView([28.99, 79.39], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors',
+    }).addTo(map);
+    const markers = L.layerGroup().addTo(map);
+    let fitted = false;
+
+    function el(tag, text, cls) {
+      const e = document.createElement(tag);
+      if (text !== undefined) e.textContent = text;
+      if (cls) e.className = cls;
+      return e;
+    }
+
+    function setStatus(kind, text) {
+      const s = document.getElementById('status');
+      s.className = 'badge ' + kind;
+      s.textContent = text;
+    }
+
+    function render(records, verify) {
+      if (verify && verify.valid) {
+        setStatus('ok', 'Ledger VALID · ' + verify.total + ' records');
+      } else if (verify) {
+        setStatus('bad', 'TAMPERED at record #' + verify.brokenAt + ' · ' + verify.reason);
+      } else {
+        setStatus('bad', 'Ledger unreadable');
+      }
+
+      markers.clearLayers();
+      const rows = document.getElementById('rows');
+      rows.replaceChildren();
+      document.getElementById('empty').style.display = records.length ? 'none' : 'block';
+
+      const withCoords = [];
+      records.slice().reverse().forEach((r) => {
+        const hasCoords = Number.isFinite(r.lat) && Number.isFinite(r.lng);
+        const tr = document.createElement('tr');
+
+        tr.appendChild(el('td', String(r.index)));
+        tr.appendChild(el('td', new Date(r.timestamp).toLocaleString()));
+        tr.appendChild(el('td', String(r.userId)));
+
+        const locTd = document.createElement('td');
+        if (hasCoords) {
+          const a = el('a', r.lat.toFixed(5) + ', ' + r.lng.toFixed(5));
+          a.href = 'https://maps.google.com/?q=' + r.lat + ',' + r.lng;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          locTd.appendChild(a);
+        } else {
+          locTd.textContent = 'n/a';
+        }
+        tr.appendChild(locTd);
+
+        const sevTd = document.createElement('td');
+        const sev = el('span', String(r.severity), 'sev');
+        sev.style.background = sevColor(r.severity);
+        sevTd.appendChild(sev);
+        tr.appendChild(sevTd);
+
+        tr.appendChild(el('td', String(r.hash).slice(0, 16) + '...', 'mono'));
+        rows.appendChild(tr);
+
+        if (hasCoords) {
+          withCoords.push([r.lat, r.lng]);
+          const popup = document.createElement('div');
+          popup.appendChild(el('strong', 'Incident #' + r.index));
+          popup.appendChild(document.createElement('br'));
+          popup.appendChild(document.createTextNode(String(r.severity) + ' · ' + new Date(r.timestamp).toLocaleTimeString()));
+          L.circleMarker([r.lat, r.lng], {
+            radius: 9,
+            color: sevColor(r.severity),
+            fillColor: sevColor(r.severity),
+            fillOpacity: 0.7,
+          }).bindPopup(popup).addTo(markers);
+        }
+      });
+
+      if (withCoords.length && !fitted) {
+        map.fitBounds(L.latLngBounds(withCoords).pad(0.3), { maxZoom: 16 });
+        fitted = true;
+      }
+    }
+
+    async function load() {
+      try {
+        const [ev, ver] = await Promise.all([
+          fetch('/api/evidence').then((r) => r.json()),
+          fetch('/api/evidence/verify').then((r) => r.json()),
+        ]);
+        render(ev.data || [], ver.status === 'success' ? ver.data : null);
+      } catch (e) {
+        setStatus('bad', 'Backend se connect nahi ho paa raha');
+      }
+    }
+
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>
