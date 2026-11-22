@@ -1,0 +1,15 @@
+[
+  { "name": "Bhimtal Police Station", "lat": 29.3461, "lng": 79.5528 },
+  { "name": "Bhowali Kotwali Police Station", "lat": 29.3832, "lng": 79.5146 },
+  { "name": "Haldwani Kotwali Police Station", "lat": 29.2183, "lng": 79.5130 },
+  { "name": "Kathgodam Police Station", "lat": 29.2647, "lng": 79.5469 },
+  { "name": "Mallital Police Station Nainital", "lat": 29.3919, "lng": 79.4542 },
+  { "name": "Tallital Police Station Nainital", "lat": 29.3802, "lng": 79.4631 },
+  { "name": "Mukteshwar Police Station", "lat": 29.4721, "lng": 79.6479 },
+  { "name": "Kaladhungi Police Station", "lat": 29.2815, "lng": 79.3514 },
+  { "name": "Ramnagar Kotwali Police Station", "lat": 29.3948, "lng": 79.1265 },
+  { "name": "Rudrapur Kotwali Police Station", "lat": 28.9776, "lng": 79.4018 },
+  { "name": "Pantnagar Police Station", "lat": 29.0222, "lng": 79.4908 },
+  { "name": "Kichha Kotwali Police Station", "lat": 28.9135, "lng": 79.5194 },
+  { "name": "Almora Kotwali Police Station", "lat": 29.5971, "lng": 79.6591 }
+]

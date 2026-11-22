@@ -1,162 +1,223 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ABHAYA Responder Dashboard</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABHAYA — Geo-Spatial Threat & Responder Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    :root { --bg:#0F172A; --card:#1E293B; --line:#334155; --text:#E2E8F0; --muted:#94A3B8; }
-    * { box-sizing: border-box; }
-    body { margin:0; font-family: system-ui, Arial, sans-serif; background:var(--bg); color:var(--text); }
-    header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
-             padding:16px 24px; border-bottom:1px solid var(--line); }
-    h1 { margin:0; font-size:20px; letter-spacing:1px; }
-    h1 span { color:#EF4444; }
-    .sub { color:var(--muted); font-size:13px; margin-top:2px; }
-    .badge { padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600; }
-    .ok { background:#14532D; color:#86EFAC; }
-    .bad { background:#7F1D1D; color:#FCA5A5; }
-    .wait { background:#334155; color:#CBD5E1; }
-    main { padding:16px 24px 32px; display:grid; gap:16px; }
-    #map { height:360px; border-radius:12px; border:1px solid var(--line); }
-    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
-    th { color:var(--muted); font-weight:600; }
-    .sev { padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; color:#0F172A; }
-    a { color:#7DD3FC; }
-    .mono { font-family: ui-monospace, Consolas, monospace; color:var(--muted); }
-    #empty { color:var(--muted); padding:12px; display:none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: #0B1120; color: #F8FAFC; padding: 16px; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
+    h1 { font-size: 20px; font-weight: 800; }
+    h1 span { color: #EF4444; }
+    .sub { font-size: 12px; color: #94A3B8; margin-top: 2px; }
+    .badges { display: flex; gap: 8px; align-items: center; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #064E3B; color: #34D399; border: 1px solid #059669; }
+    .clear-btn { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #1E293B; color: #E2E8F0; border: 1px solid #334155; cursor: pointer; }
+    .clear-btn:hover { background: #334155; }
+    #live-banner { background: #1E293B; border: 1px solid #334155; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; }
+    #map { height: 430px; width: 100%; border-radius: 12px; border: 1px solid #1E293B; margin-bottom: 14px; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: #CBD5E1; margin-bottom: 10px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; }
+    table { width: 100%; border-collapse: collapse; background: #0F172A; border-radius: 10px; overflow: hidden; }
+    th, td { padding: 10px 12px; text-align: left; font-size: 12px; border-bottom: 1px solid #1E293B; }
+    th { color: #94A3B8; background: #1E293B; }
+    .pill { padding: 3px 8px; border-radius: 6px; font-weight: 800; font-size: 11px; color: #fff; }
+    .HIGH { background: #DC2626; }
+    .MEDIUM { background: #D97706; }
+    .LOW { background: #16A34A; }
+    a { color: #38BDF8; text-decoration: none; }
   </style>
 </head>
 <body>
   <header>
     <div>
-      <h1><span>ABHAYA</span> Responder Dashboard</h1>
-      <div class="sub">Live incidents · hash-chained evidence ledger · refreshes every 5s</div>
+      <h1><span>ABHAYA</span> Geo-Spatial Threat & Responder Dashboard</h1>
+      <div class="sub">OpenStreetMap Police Stations + Corridor Risk Zones + Haversine Spatial Engine</div>
     </div>
-    <div id="status" class="badge wait">Checking ledger...</div>
+    <div class="badges">
+      <button class="clear-btn" onclick="clearProbes()">Clear Clicked Pins</button>
+      <div id="ledger-status" class="badge">Checking Ledger...</div>
+    </div>
   </header>
 
-  <main>
-    <div id="map"></div>
-    <div class="card">
-      <table>
-        <thead>
-          <tr><th>#</th><th>Time</th><th>User</th><th>Location</th><th>Severity</th><th>Hash</th></tr>
-        </thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div id="empty">Abhi koi incident nahi hai. Phone se SOS dabao ya Postman se bhejo.</div>
-    </div>
-  </main>
+  <div id="live-banner">
+    <span id="probe-text">👆 <b>Map par kahin bhi click karo</b> — Nearest Police Station distance + Corridor Zone se live <b>LOW / MEDIUM / HIGH</b> check hoga!</span>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot" style="background:#3B82F6"></i>Police Station (OSM Dataset)</span>
+    <span><i class="dot" style="background:#22C55E"></i>LOW (Safe Zone)</span>
+    <span><i class="dot" style="background:#F59E0B"></i>MEDIUM (Caution Corridor)</span>
+    <span><i class="dot" style="background:#EF4444"></i>HIGH (Red Alert Danger Zone)</span>
+  </div>
+
+  <div id="map"></div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Time</th>
+        <th>User</th>
+        <th>Location</th>
+        <th>Severity</th>
+        <th>SHA-256 Hash</th>
+      </tr>
+    </thead>
+    <tbody id="ledger-body"></tbody>
+  </table>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const SEV_COLOR = { HIGH: '#EF4444', MEDIUM: '#F59E0B', LOW: '#22C55E' };
-    const sevColor = (s) => SEV_COLOR[String(s).toUpperCase()] || '#94A3B8';
-
-    const map = L.map('map').setView([28.99, 79.39], 11);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors',
+    const map = L.map('map').setView([29.24, 79.48], 10);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors (ODbL)'
     }).addTo(map);
-    const markers = L.layerGroup().addTo(map);
-    let fitted = false;
 
-    function el(tag, text, cls) {
-      const e = document.createElement(tag);
-      if (text !== undefined) e.textContent = text;
-      if (cls) e.className = cls;
-      return e;
+    const datasetLayer = L.layerGroup().addTo(map);
+    const sosLayer = L.layerGroup().addTo(map);
+    const probeLayer = L.layerGroup().addTo(map);
+
+    function getColor(sev) {
+      if (sev === 'HIGH') return '#EF4444';
+      if (sev === 'MEDIUM') return '#F59E0B';
+      return '#22C55E';
     }
 
-    function setStatus(kind, text) {
-      const s = document.getElementById('status');
-      s.className = 'badge ' + kind;
-      s.textContent = text;
-    }
-
-    function render(records, verify) {
-      if (verify && verify.valid) {
-        setStatus('ok', 'Ledger VALID · ' + verify.total + ' records');
-      } else if (verify) {
-        setStatus('bad', 'TAMPERED at record #' + verify.brokenAt + ' · ' + verify.reason);
-      } else {
-        setStatus('bad', 'Ledger unreadable');
-      }
-
-      markers.clearLayers();
-      const rows = document.getElementById('rows');
-      rows.replaceChildren();
-      document.getElementById('empty').style.display = records.length ? 'none' : 'block';
-
-      const withCoords = [];
-      records.slice().reverse().forEach((r) => {
-        const hasCoords = Number.isFinite(r.lat) && Number.isFinite(r.lng);
-        const tr = document.createElement('tr');
-
-        tr.appendChild(el('td', String(r.index)));
-        tr.appendChild(el('td', new Date(r.timestamp).toLocaleString()));
-        tr.appendChild(el('td', String(r.userId)));
-
-        const locTd = document.createElement('td');
-        if (hasCoords) {
-          const a = el('a', r.lat.toFixed(5) + ', ' + r.lng.toFixed(5));
-          a.href = 'https://maps.google.com/?q=' + r.lat + ',' + r.lng;
-          a.target = '_blank';
-          a.rel = 'noopener';
-          locTd.appendChild(a);
-        } else {
-          locTd.textContent = 'n/a';
-        }
-        tr.appendChild(locTd);
-
-        const sevTd = document.createElement('td');
-        const sev = el('span', String(r.severity), 'sev');
-        sev.style.background = sevColor(r.severity);
-        sevTd.appendChild(sev);
-        tr.appendChild(sevTd);
-
-        tr.appendChild(el('td', String(r.hash).slice(0, 16) + '...', 'mono'));
-        rows.appendChild(tr);
-
-        if (hasCoords) {
-          withCoords.push([r.lat, r.lng]);
-          const popup = document.createElement('div');
-          popup.appendChild(el('strong', 'Incident #' + r.index));
-          popup.appendChild(document.createElement('br'));
-          popup.appendChild(document.createTextNode(String(r.severity) + ' · ' + new Date(r.timestamp).toLocaleTimeString()));
-          L.circleMarker([r.lat, r.lng], {
-            radius: 9,
-            color: sevColor(r.severity),
-            fillColor: sevColor(r.severity),
-            fillOpacity: 0.7,
-          }).bindPopup(popup).addTo(markers);
-        }
-      });
-
-      if (withCoords.length && !fitted) {
-        map.fitBounds(L.latLngBounds(withCoords).pad(0.3), { maxZoom: 16 });
-        fitted = true;
-      }
-    }
-
-    async function load() {
+    async function loadGeoDatasets() {
       try {
-        const [ev, ver] = await Promise.all([
-          fetch('/api/evidence').then((r) => r.json()),
-          fetch('/api/evidence/verify').then((r) => r.json()),
-        ]);
-        render(ev.data || [], ver.status === 'success' ? ver.data : null);
+        const res = await fetch('/api/geo/datasets');
+        const { policeStations, riskZones } = await res.json();
+
+        policeStations.forEach((ps) => {
+          L.circleMarker([ps.lat, ps.lng], {
+            radius: 6,
+            fillColor: '#3B82F6',
+            color: '#FFFFFF',
+            weight: 1.5,
+            fillOpacity: 0.95
+          })
+            .bindPopup(`<b>🚓 ${ps.name}</b>`)
+            .addTo(datasetLayer);
+        });
+
+        riskZones.forEach((z) => {
+          const zColor = z.risk >= 0.65 ? '#EF4444' : z.risk >= 0.35 ? '#F59E0B' : '#22C55E';
+          L.circle([z.lat, z.lng], {
+            radius: z.radiusKm * 1000,
+            color: zColor,
+            weight: 1,
+            fillColor: zColor,
+            fillOpacity: 0.14
+          })
+            .bindPopup(`<b>Zone: ${z.label}</b><br/>Radius: ${z.radiusKm} km<br/>Base Risk: ${z.risk}`)
+            .addTo(datasetLayer);
+        });
       } catch (e) {
-        setStatus('bad', 'Backend se connect nahi ho paa raha');
+        console.error('Failed to load geo datasets', e);
       }
     }
 
-    load();
-    setInterval(load, 5000);
+    map.on('click', async function (e) {
+      const lat = Number(e.latlng.lat.toFixed(5));
+      const lng = Number(e.latlng.lng.toFixed(5));
+
+      try {
+        const res = await fetch(`/api/risk/inspect?lat=${lat}&lng=${lng}`);
+        const data = await res.json();
+        const color = getColor(data.threatLevel);
+
+        const marker = L.circleMarker([lat, lng], {
+          radius: 10,
+          fillColor: color,
+          color: '#FFFFFF',
+          weight: 2,
+          fillOpacity: 0.95
+        }).addTo(probeLayer);
+
+        marker.bindPopup(
+          `<div style="color:#0F172A; min-width:215px;">
+            <b style="color:${color}; font-size:14px;">${data.threatLevel} RISK (${data.risk})</b><br/>
+            <b>Zone:</b> ${data.zone || 'General Corridor'}<br/>
+            <b>Nearest PS:</b> ${data.nearestPolice || 'N/A'} (${data.policeKm ?? '?'} km)<br/>
+            <b>Night Boost:</b> ${data.isNight ? 'Yes (+0.15)' : 'No'}
+          </div>`
+        ).openPopup();
+
+        document.getElementById('probe-text').innerHTML =
+          `📍 <b>${data.zone || 'General Corridor'}</b> (${lat}, ${lng}) &rarr; ` +
+          `<span style="color:${color}; font-weight:800;">${data.threatLevel} (${data.risk})</span> | ` +
+          `🚓 Nearest PS: <b>${data.nearestPolice || 'N/A'}</b> (${data.policeKm ?? '?'} km away)`;
+      } catch (err) {
+        console.error(err);
+      }
+    });
+
+    function clearProbes() {
+      probeLayer.clearLayers();
+      document.getElementById('probe-text').innerHTML =
+        '👆 <b>Map par kahin bhi click karo</b> — Nearest Police Station distance + Corridor Zone se live <b>LOW / MEDIUM / HIGH</b> check hoga!';
+    }
+
+    async function refreshDashboard() {
+      try {
+        const [evRes, verRes] = await Promise.all([
+          fetch('/api/evidence'),
+          fetch('/api/evidence/verify')
+        ]);
+        const evData = await evRes.json();
+        const verData = await verRes.json();
+
+        document.getElementById('ledger-status').textContent =
+          `Ledger ${verData.valid ? 'VALID' : 'TAMPERED'} · ${verData.totalRecords} records`;
+
+        sosLayer.clearLayers();
+        const tbody = document.getElementById('ledger-body');
+        tbody.innerHTML = '';
+
+        const records = [...evData.records].reverse();
+        records.forEach((rec) => {
+          const sev = rec.severity || 'LOW';
+          const color = getColor(sev);
+          const lat = rec.location?.lat;
+          const lng = rec.location?.lng;
+
+          if (lat && lng) {
+            const offsetLat = lat + (sev === 'LOW' ? 0.003 : sev === 'MEDIUM' ? -0.003 : 0);
+            const offsetLng = lng + (sev === 'LOW' ? 0.003 : sev === 'MEDIUM' ? -0.003 : 0);
+
+            L.circleMarker([offsetLat, offsetLng], {
+              radius: 8,
+              fillColor: color,
+              color: '#0F172A',
+              weight: 2,
+              fillOpacity: 0.95
+            })
+              .bindPopup(`<b>SOS #${rec.index} (${sev})</b><br/>User: ${rec.userId}<br/>Coords: ${lat}, ${lng}`)
+              .addTo(sosLayer);
+          }
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${rec.index}</td>
+            <td>${new Date(rec.timestamp).toLocaleString()}</td>
+            <td>${rec.userId}</td>
+            <td><a href="https://maps.google.com/?q=${lat},${lng}" target="_blank">${lat?.toFixed(5)}, ${lng?.toFixed(5)}</a></td>
+            <td><span class="pill ${sev}">${sev}</span></td>
+            <td style="font-family:monospace; color:#94A3B8;">${rec.hash.slice(0, 16)}...</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    loadGeoDatasets();
+    refreshDashboard();
+    setInterval(refreshDashboard, 5000);
   </script>
 </body>
 </html>

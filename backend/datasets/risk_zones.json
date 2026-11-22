@@ -1,0 +1,8 @@
+[
+  { "label": "GEHU Bhimtal Campus & Lake Market", "lat": 29.3752, "lng": 79.5322, "radiusKm": 1.8, "risk": 0.15 },
+  { "label": "Bhowali-Bhimtal Pine Forest Stretch", "lat": 29.3650, "lng": 79.5230, "radiusKm": 2.2, "risk": 0.78 },
+  { "label": "Ranibagh-Kathgodam Ghat Corridor", "lat": 29.2950, "lng": 79.5420, "radiusKm": 3.0, "risk": 0.58 },
+  { "label": "Haldwani Main Market & Bus Stand", "lat": 29.2190, "lng": 79.5140, "radiusKm": 2.5, "risk": 0.22 },
+  { "label": "Tanda Forest NH-109 Highway Stretch", "lat": 29.0950, "lng": 79.4650, "radiusKm": 4.5, "risk": 0.85 },
+  { "label": "Rudrapur Industrial Bypass", "lat": 28.9903, "lng": 79.3919, "radiusKm": 3.0, "risk": 0.65 }
+]
